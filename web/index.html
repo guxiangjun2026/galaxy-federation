@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>星际联邦 · Galaxy Federation</title>
+<style>
+:root{--bg:#070b18;--card:#0f1830;--card2:#152245;--line:#22335e;--ink:#e6edff;--sub:#8ba0cc;--gold:#ffd166;--cyan:#4dd8ff;--red:#ff5d6c;--green:#3ddc97;--purple:#a78bfa}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;font-size:14px;min-height:100vh}
+body{background-image:radial-gradient(ellipse at 20% 0%,#16224a 0%,transparent 55%),radial-gradient(ellipse at 90% 10%,#1a1038 0%,transparent 50%),radial-gradient(2px 2px at 30% 40%,#fff2,transparent),radial-gradient(1px 1px at 70% 70%,#fff3,transparent);background-attachment:fixed}
+button,input{font-family:inherit}
+button{cursor:pointer}
+a{color:var(--cyan)}
+.hidden{display:none!important}
+
+/* 登录 */
+#auth{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}
+.authbox{width:100%;max-width:400px;background:linear-gradient(160deg,#101a38,#0b1226);border:1px solid var(--line);border-radius:18px;padding:30px;box-shadow:0 20px 60px #0008}
+.logo{text-align:center;margin-bottom:26px}
+.logo .planet{font-size:52px;filter:drop-shadow(0 0 18px #4dd8ff88)}
+.logo h1{font-size:26px;margin:8px 0 2px;letter-spacing:2px;background:linear-gradient(90deg,#4dd8ff,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo p{margin:0;color:var(--sub);font-size:12px;letter-spacing:3px}
+.tabs{display:flex;gap:8px;margin-bottom:18px}
+.tabs button{flex:1;padding:10px;background:#0c1428;border:1px solid var(--line);color:var(--sub);border-radius:9px;font-weight:700}
+.tabs button.on{background:var(--cyan);color:#04202b;border-color:var(--cyan)}
+.field{margin-bottom:13px}
+.field label{display:block;color:var(--sub);font-size:12px;margin-bottom:5px}
+.field input{width:100%;padding:12px 14px;background:#080f22;border:1px solid var(--line);border-radius:9px;color:var(--ink);outline:none;font-size:15px}
+.field input:focus{border-color:var(--cyan)}
+.primary{width:100%;padding:13px;background:linear-gradient(90deg,#2aa9d6,#5b6ff0);border:0;border-radius:10px;color:#fff;font-size:16px;font-weight:800;margin-top:6px}
+.errmsg{color:var(--red);font-size:13px;min-height:18px;margin-top:8px;text-align:center}
+
+/* 主界面 */
+#app{display:none;max-width:1080px;margin:0 auto;padding-bottom:90px}
+.topbar{position:sticky;top:0;z-index:20;background:#0a1226e8;backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;align-items:center;gap:12px}
+.topbar .brand{font-weight:800;letter-spacing:1px;white-space:nowrap}
+.topbar .brand span{color:var(--cyan)}
+.topbar .spacer{flex:1}
+.topbar .pw{color:var(--gold);font-weight:700;white-space:nowrap;font-size:13px}
+.chip{background:#132046;border:1px solid var(--line);border-radius:20px;padding:5px 11px;font-size:12px;color:var(--sub)}
+.logout{background:transparent;border:1px solid var(--line);color:var(--sub);border-radius:8px;padding:6px 10px;font-size:12px}
+
+/* 资源栏 */
+.resbar{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px}
+.rescard{background:linear-gradient(150deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:13px;padding:13px 14px;position:relative;overflow:hidden}
+.rescard .rk{font-size:12px;color:var(--sub);display:flex;align-items:center;gap:6px}
+.rescard .rv{font-size:22px;font-weight:800;margin-top:5px;font-variant-numeric:tabular-nums}
+.rescard .rr{font-size:11px;color:var(--green);margin-top:2px}
+.rescard.m .rv{color:var(--gold)} .rescard.c .rv{color:var(--cyan)} .rescard.e .rv{color:var(--purple)}
+.rescard::after{content:'';position:absolute;right:-20px;top:-20px;width:70px;height:70px;border-radius:50%;background:#ffffff08}
+
+/* 页面 */
+.page{display:none;padding:0 14px}
+.page.on{display:block}
+.sechead{display:flex;align-items:center;gap:8px;margin:16px 2px 11px;font-size:16px;font-weight:800}
+.sechead .bar{width:4px;height:18px;background:linear-gradient(var(--cyan),var(--purple));border-radius:3px}
+.hint{color:var(--sub);font-size:12px;margin:-4px 2px 12px;line-height:1.6}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:11px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:14px;display:flex;flex-direction:column;gap:8px;transition:.15s}
+.item:hover{border-color:#3a5090;transform:translateY(-2px)}
+.item .ih{display:flex;align-items:center;gap:9px}
+.item .ico{font-size:26px}
+.item .nm{font-weight:700;font-size:14px}
+.item .lv{color:var(--cyan);font-size:12px;font-weight:700}
+.item .ds{color:var(--sub);font-size:11px;line-height:1.5;flex:1}
+.item .cost{font-size:11px;color:var(--gold);display:flex;gap:9px;flex-wrap:wrap}
+.item .cost .no{color:var(--red)}
+.item button{padding:9px;border:0;border-radius:8px;background:linear-gradient(90deg,#2aa9d6,#5b6ff0);color:#fff;font-weight:700;font-size:13px}
+.item button:disabled{background:#1c2949;color:#5b6c94;cursor:not-allowed}
+.item .maxed{text-align:center;color:var(--sub);padding:9px;font-size:12px}
+
+/* 仪表盘 */
+.dashcards{display:grid;grid-template-columns:repeat(2,1fr);gap:11px}
+.dash{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:15px}
+.dash .k{color:var(--sub);font-size:12px}
+.dash .v{font-size:25px;font-weight:800;margin-top:4px}
+.dash .v.cyan{color:var(--cyan)} .dash .v.gold{color:var(--gold)} .dash .v.purple{color:var(--purple)}
+.fleetlist{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.fleetlist span{background:#132046;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px}
+
+/* 表格 / 列表 */
+.list{background:var(--card);border:1px solid var(--line);border-radius:13px;overflow:hidden}
+.row{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);font-size:13px}
+.row:last-child{border-bottom:0}
+.row .rank{width:28px;color:var(--gold);font-weight:800}
+.row .name{flex:1;font-weight:600}
+.row .pw2{color:var(--gold);font-size:12px}
+.row .act{background:#1c3a5e;border:1px solid #2a5a8e;color:var(--cyan);border-radius:7px;padding:6px 11px;font-size:12px;font-weight:700}
+.row .act:disabled{opacity:.4}
+.row .me{color:var(--green);font-size:11px}
+.empty{padding:24px;text-align:center;color:var(--sub)}
+
+/* 联盟 */
+.allybox{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:16px}
+.allybox h3{margin:0 0 10px}
+.inline{display:flex;gap:8px}
+.inline input{flex:1;padding:10px 12px;background:#080f22;border:1px solid var(--line);border-radius:8px;color:var(--ink);outline:none}
+.inline button{padding:10px 16px;background:linear-gradient(90deg,#2aa9d6,#5b6ff0);border:0;border-radius:8px;color:#fff;font-weight:700}
+
+/* 战斗报告 */
+.log{border-left:3px solid var(--line);padding:8px 0 8px 12px;margin:6px 0}
+.log.win{border-color:var(--green)} .log.lose{border-color:var(--red)}
+.log .t{font-size:11px;color:var(--sub)}
+.log .d{font-size:13px;margin-top:3px}
+.log .lt{color:var(--gold);font-size:11px;margin-top:3px}
+
+/* 底部导航 */
+.nav{position:fixed;bottom:0;left:0;right:0;z-index:30;background:#0a1226f0;backdrop-filter:blur(10px);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:7px 4px max(7px,env(safe-area-inset-bottom))}
+.nav button{flex:1;background:transparent;border:0;color:var(--sub);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;padding:3px}
+.nav button .ni{font-size:19px}
+.nav button.on{color:var(--cyan)}
+
+/* toast / modal */
+#toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:99;background:#14234a;border:1px solid var(--line);border-radius:10px;padding:11px 18px;font-size:13px;box-shadow:0 10px 30px #0009;opacity:0;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.show{opacity:1}
+#toast.ok{border-color:var(--green)} #toast.err{border-color:var(--red)}
+.modal{position:fixed;inset:0;z-index:50;background:#000a;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal .box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;max-width:420px;width:100%}
+.modal h3{margin:0 0 12px}
+.modal .box button{padding:10px;border:0;border-radius:8px;background:var(--cyan);color:#04202b;font-weight:700;width:100%;margin-top:14px}
+@media(min-width:720px){.resbar{padding:16px 0}.page{padding:0}.nav{max-width:1080px;left:50%;transform:translateX(-50%);border-radius:14px 14px 0 0}}
+</style>
+</head>
+<body>
+
+<!-- 登录注册 -->
+<div id="auth">
+  <div class="authbox">
+    <div class="logo"><div class="planet">🪐</div><h1>星际联邦</h1><p>GALAXY FEDERATION</p></div>
+    <div class="tabs"><button id="tabLogin" class="on">登录</button><button id="tabReg">注册</button></div>
+    <div class="field"><label>指挥官代号</label><input id="inUser" placeholder="输入用户名" autocomplete="username"></div>
+    <div class="field"><label>通行密码</label><input id="inPass" type="password" placeholder="输入密码" autocomplete="current-password"></div>
+    <button class="primary" id="btnAuth">进入星系</button>
+    <div class="errmsg" id="authErr"></div>
+  </div>
+</div>
+
+<!-- 主界面 -->
+<div id="app">
+  <div class="topbar">
+    <div class="brand">🪐 星际<span>联邦</span></div>
+    <div class="spacer"></div>
+    <div class="pw">⚔ 战力 <span id="topPower">0</span></div>
+    <button class="logout" id="btnLogout">退出</button>
+  </div>
+
+  <div class="resbar">
+    <div class="rescard m"><div class="rk">⛏️ 金属</div><div class="rv" id="resMetal">0</div><div class="rr" id="rateMetal">+0/h</div></div>
+    <div class="rescard c"><div class="rk">💎 晶体</div><div class="rv" id="resCrystal">0</div><div class="rr" id="rateCrystal">+0/h</div></div>
+    <div class="rescard e"><div class="rk">⚡ 能源</div><div class="rv" id="resEnergy">0</div><div class="rr" id="rateEnergy">+0/h</div></div>
+  </div>
+
+  <!-- 仪表盘 -->
+  <div class="page on" id="page-dash">
+    <div class="sechead"><span class="bar"></span>基地概览</div>
+    <div class="dashcards">
+      <div class="dash"><div class="k">🏛️ 指挥中心</div><div class="v cyan" id="dashCmd">Lv.1</div></div>
+      <div class="dash"><div class="k">🛡️ 基地防御</div><div class="v purple" id="dashDef">0</div></div>
+      <div class="dash"><div class="k">⚔️ 舰队规模</div><div class="v gold" id="dashFleet">0</div></div>
+      <div class="dash"><div class="k">📦 资源容量</div><div class="v" id="dashCap">0</div></div>
+    </div>
+    <div class="sechead"><span class="bar"></span>我的舰队</div>
+    <div class="fleetlist" id="dashFleetList"></div>
+    <div class="sechead"><span class="bar"></span>最近战报</div>
+    <div class="list" id="dashBattles"></div>
+  </div>
+
+  <!-- 建筑 -->
+  <div class="page" id="page-build">
+    <div class="sechead"><span class="bar"></span>基地建设</div>
+    <div class="hint">升级建筑消耗资源，产出随时间增长。指挥中心等级决定其他建筑上限。</div>
+    <div class="grid" id="buildGrid"></div>
+  </div>
+
+  <!-- 科技 -->
+  <div class="page" id="page-tech">
+    <div class="sechead"><span class="bar"></span>科技研究</div>
+    <div class="hint">需先建造研究所。科技永久提升产出与战斗力。</div>
+    <div class="grid" id="techGrid"></div>
+  </div>
+
+  <!-- 舰队 -->
+  <div class="page" id="page-fleet">
+    <div class="sechead"><span class="bar"></span>舰队训练</div>
+    <div class="hint">兵营等级决定可训练的高级兵种。组建舰队去征战掠夺资源。</div>
+    <div class="grid" id="fleetGrid"></div>
+  </div>
+
+  <!-- 征战 -->
+  <div class="page" id="page-war">
+    <div class="sechead"><span class="bar"></span>星际征战</div>
+    <div class="hint">攻击其他玩家，获胜可掠夺资源。同一目标 10 秒冷却。出征前记得训练舰队。</div>
+    <div class="list" id="warList"></div>
+    <div class="sechead"><span class="bar"></span>全部战报</div>
+    <div class="list" id="warBattles"></div>
+  </div>
+
+  <!-- 排行 -->
+  <div class="page" id="page-rank">
+    <div class="sechead"><span class="bar"></span>战力排行榜</div>
+    <div class="list" id="rankList"></div>
+  </div>
+
+  <!-- 联盟 -->
+  <div class="page" id="page-ally">
+    <div class="sechead"><span class="bar"></span>联盟</div>
+    <div class="allybox" id="myAlly"></div>
+    <div class="sechead"><span class="bar"></span>所有联盟</div>
+    <div class="list" id="allyList"></div>
+  </div>
+</div>
+
+<!-- 底部导航 -->
+<div class="nav" id="nav">
+  <button data-p="dash" class="on"><span class="ni">🏠</span>基地</button>
+  <button data-p="build"><span class="ni">🏗️</span>建筑</button>
+  <button data-p="tech"><span class="ni">🔬</span>科技</button>
+  <button data-p="fleet"><span class="ni">🚀</span>舰队</button>
+  <button data-p="war"><span class="ni">⚔️</span>征战</button>
+  <button data-p="rank"><span class="ni">🏆</span>排行</button>
+  <button data-p="ally"><span class="ni">🤝</span>联盟</button>
+</div>
+
+<div id="toast"></div>
+<div id="modalRoot"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const API = '';
+let TOKEN = localStorage.getItem('gf_token') || '';
+let CFG = null, STATE = null, curPage = 'dash';
+let regMode = false;
+
+function toast(msg, type=''){
+  const t = $('#toast'); t.textContent = msg; t.className = 'show ' + type;
+  clearTimeout(t._t); t._t = setTimeout(()=>t.className='', 2200);
+}
+function fmt(n){ n=Math.floor(n); if(n>=1e8) return (n/1e8).toFixed(2)+'亿'; if(n>=1e4) return (n/1e4).toFixed(1)+'万'; return n.toLocaleString(); }
+async function req(path, opts={}){
+  opts.headers = Object.assign({'Content-Type':'application/json'}, opts.headers||{});
+  if(TOKEN) opts.headers['Authorization'] = 'Bearer ' + TOKEN;
+  const r = await fetch(API+path, opts);
+  let d; try{ d = await r.json(); }catch(e){ d={err:'网络错误'}; }
+  if(d.err === 'unauthorized'){ logout(); throw new Error('登录已过期'); }
+  return d;
+}
+const post = (p,b) => req(p,{method:'POST',body:JSON.stringify(b||{})});
+
+/* ---------- 认证 ---------- */
+$('#tabLogin').onclick = ()=>setReg(false);
+$('#tabReg').onclick = ()=>setReg(true);
+function setReg(v){
+  regMode=v; $('#tabLogin').classList.toggle('on',!v); $('#tabReg').classList.toggle('on',v);
+  $('#btnAuth').textContent = v?'创建指挥官':'进入星系'; $('#authErr').textContent='';
+}
+$('#btnAuth').onclick = async ()=>{
+  const username=$('#inUser').value.trim(), password=$('#inPass').value;
+  $('#authErr').textContent='';
+  if(!username||!password){ $('#authErr').textContent='请填写用户名和密码'; return; }
+  const d = await post(regMode?'/api/register':'/api/login',{username,password});
+  if(d.err){ $('#authErr').textContent=d.err; return; }
+  TOKEN=d.token; localStorage.setItem('gf_token',TOKEN);
+  enterApp();
+};
+$('#btnLogout').onclick = logout;
+function logout(){ TOKEN=''; localStorage.removeItem('gf_token'); $('#app').style.display='none'; $('#auth').style.display='flex'; }
+
+/* ---------- 进入 ---------- */
+async function enterApp(){
+  if(!CFG){ CFG = await (await fetch(API+'/config')).json(); }
+  $('#auth').style.display='none'; $('#app').style.display='block';
+  await refresh();
+}
+async function refresh(){
+  const s = await req('/api/state');
+  if(s.err){ toast(s.err,'err'); return; }
+  STATE=s; renderAll();
+}
+function renderAll(){ updateTop(); renderDash(); renderBuild(); renderTech(); renderFleet(); }
+
+function updateTop(){
+  $('#topPower').textContent = fmt(STATE.power);
+  $('#resMetal').textContent = fmt(STATE.res.metal);
+  $('#resCrystal').textContent = fmt(STATE.res.crystal);
+  $('#resEnergy').textContent = fmt(STATE.res.energy);
+  $('#rateMetal').textContent = '+'+fmt(STATE.rates.metal)+'/h';
+  $('#rateCrystal').textContent = '+'+fmt(STATE.rates.crystal)+'/h';
+  $('#rateEnergy').textContent = '+'+fmt(STATE.rates.energy)+'/h';
+}
+
+/* ---------- 导航 ---------- */
+$('#nav').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  curPage=b.dataset.p;
+  document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('on'));
+  $('#page-'+curPage).classList.add('on');
+  if(curPage==='war') loadWar();
+  if(curPage==='rank') loadRank();
+  if(curPage==='ally') loadAlly();
+});
+
+/* ---------- 仪表盘 ---------- */
+function renderDash(){
+  $('#dashCmd').textContent = 'Lv.'+(STATE.buildings.command_center||0);
+  const shield=(STATE.buildings.shield||0)*150+(STATE.buildings.command_center||0)*80;
+  $('#dashDef').textContent = fmt(shield);
+  const fleet=Object.values(STATE.fleet).reduce((a,b)=>a+b,0);
+  $('#dashFleet').textContent = fmt(fleet);
+  $('#dashCap').textContent = fmt(STATE.capacity);
+  $('#dashFleetList').innerHTML = Object.entries(STATE.fleet).filter(([k,v])=>v>0)
+    .map(([k,v])=>`<span>${CFG.units[k].icon} ${CFG.units[k].name} ×${v}</span>`).join('') || '<span style="color:var(--sub)">暂无舰队，去舰队页面训练</span>';
+  renderBattleLog($('#dashBattles'), STATE._battles||[]);
+  req('/api/battles').then(d=>{ if(d.battles){ STATE._battles=d.battles; renderBattleLog($('#dashBattles'),d.battles.slice(0,5)); }});
+}
+function renderBattleLog(el, list){
+  if(!list.length){ el.innerHTML='<div class="empty">暂无战报</div>'; return; }
+  el.innerHTML = list.map(b=>`
+    <div class="log ${b.result}">
+      <div class="t">${new Date(b.ts*1000).toLocaleString()}</div>
+      <div class="d">${b.atk_name} ⚔ ${b.def_name} — <b style="color:${b.result==='win'?'var(--green)':'var(--red)'}">${b.result==='win'?'胜利':'失败'}</b></div>
+      <div class="lt">${b.detail} · 己方损失 ${fmt(b.atk_lost)} · 敌方损失 ${fmt(b.def_lost)}${Object.keys(JSON.parse(b.loot||'{}')).length?' · 掠夺 '+Object.entries(JSON.parse(b.loot)).map(([r,v])=>CFG.res_name[r]+fmt(v)).join(' '):''}</div>
+    </div>`).join('');
+}
+
+/* ---------- 建筑 ---------- */
+function renderBuild(){
+  const bl=STATE.buildings;
+  $('#buildGrid').innerHTML = Object.entries(CFG.buildings).map(([k,d])=>{
+    const lv=bl[k]||0, cost=costOf(d,lv), can=canPay(cost);
+    return `<div class="item">
+      <div class="ih"><span class="ico">${d.icon}</span><div><div class="nm">${d.name}</div><div class="lv">Lv.${lv}</div></div></div>
+      <div class="ds">${d.desc}${d.rate?'<br>当前产出 '+rateText(d,lv):''}</div>
+      <div class="cost">${costText(cost,can)}</div>
+      <button data-b="${k}" ${can?'':'disabled'}>升级</button>
+    </div>`;
+  }).join('');
+  $('#buildGrid').querySelectorAll('button[data-b]').forEach(b=>b.onclick=()=>doBuild(b.dataset.b));
+}
+function rateText(d,lv){
+  const mult = Object.keys(d.rate)[0]==='energy' ? (1+0.10*(STATE.techs.energy_tech||0)) : (1+0.10*(STATE.techs.mining||0));
+  return Object.entries(d.rate).map(([r,v])=>CFG.res_name[r]+' +'+fmt(v*lv*mult)+'/h').join(' ');
+}
+function costOf(d,lv){ const o={}; for(const r in d.cost) o[r]=Math.round(d.cost[r]*Math.pow(d.mult,lv)); return o; }
+function canPay(cost){ return Object.entries(cost).every(([r,v])=>STATE.res[r]>=v); }
+function costText(cost,can){ return Object.entries(cost).map(([r,v])=>`<span class="${STATE.res[r]>=v?'':'no'}">${CFG.res_name[r]} ${fmt(v)}</span>`).join(''); }
+
+async function doBuild(k){
+  const d=await post('/api/build',{building:k});
+  if(d.err){ toast(d.err,'err'); return; }
+  toast('升级成功！','ok'); await refresh();
+}
+
+/* ---------- 科技 ---------- */
+function renderTech(){
+  const tl=STATE.techs, lab=STATE.buildings.lab||0;
+  $('#techGrid').innerHTML = Object.entries(CFG.techs).map(([k,d])=>{
+    const lv=tl[k]||0, cost=costOf(d,lv), can=canPay(cost), maxed = lv>=Math.min(d.max,lab*5);
+    return `<div class="item">
+      <div class="ih"><span class="ico">${d.icon}</span><div><div class="nm">${d.name}</div><div class="lv">Lv.${lv}/${Math.min(d.max,lab*5)}</div></div></div>
+      <div class="ds">${d.desc}</div>
+      ${maxed?'<div class="maxed">已达上限 · 升级研究所</div>':`<div class="cost">${costText(cost,can)}</div><button data-t="${k}" ${can&&lab>=1?'':'disabled'}>研究</button>`}
+    </div>`;
+  }).join('');
+  $('#techGrid').querySelectorAll('button[data-t]').forEach(b=>b.onclick=()=>doTech(b.dataset.t));
+}
+async function doTech(k){
+  const d=await post('/api/tech',{tech:k});
+  if(d.err){ toast(d.err,'err'); return; }
+  toast('研究成功！','ok'); await refresh();
+}
+
+/* ---------- 舰队 ---------- */
+function renderFleet(){
+  const fl=STATE.fleet, bar=STATE.buildings.barracks||0;
+  $('#fleetGrid').innerHTML = Object.entries(CFG.units).map(([k,d])=>{
+    const locked = bar < d.need;
+    const cost1 = d.cost;
+    const can = canPay(cost1) && !locked;
+    return `<div class="item">
+      <div class="ih"><span class="ico">${d.icon}</span><div><div class="nm">${d.name}</div><div class="lv">拥有 ${fl[k]||0} · 攻${d.attack}/防${d.defense}</div></div></div>
+      <div class="ds">${locked?`🔒 需兵营 Lv.${d.need}（当前 ${bar}）`:'可训练'}</div>
+      <div class="cost">${costText(cost1,can)}</div>
+      <div class="inline"><input type="number" id="cnt-${k}" value="1" min="1" max="100" style="width:60px;text-align:center;padding:8px"><button data-f="${k}" style="flex:1;margin:0" ${can?'':'disabled'}>训练</button></div>
+    </div>`;
+  }).join('');
+  $('#fleetGrid').querySelectorAll('button[data-f]').forEach(b=>b.onclick=()=>doTrain(b.dataset.f));
+}
+async function doTrain(k){
+  const n=parseInt($('#cnt-'+k).value)||1;
+  const d=await post('/api/train',{unit:k,count:n});
+  if(d.err){ toast(d.err,'err'); return; }
+  toast('训练了 '+n+' 艘','ok'); await refresh();
+}
+
+/* ---------- 征战 ---------- */
+async function loadWar(){
+  const d=await req('/api/players');
+  const list=$('#warList');
+  if(d.err){ list.innerHTML='<div class="empty">'+d.err+'</div>'; return; }
+  if(!d.players.length){ list.innerHTML='<div class="empty">暂无其他玩家，快邀请朋友加入</div>'; }
+  else list.innerHTML=d.players.map(p=>`
+    <div class="row"><span class="rank">⚔</span><span class="name">${p.name}</span><span class="pw2">战力 ${fmt(p.power)}</span>
+    <button class="act" data-atk="${p.id}">攻击</button></div>`).join('');
+  list.querySelectorAll('button[data-atk]').forEach(b=>b.onclick=()=>doAttack(b.dataset.atk));
+  const bd=await req('/api/battles');
+  renderBattleLog($('#warBattles'), bd.battles||[]);
+}
+async function doAttack(id){
+  showConfirm('发起进攻','确定要向该玩家发起进攻吗？胜败乃兵家常事。',async()=>{
+    const d=await post('/api/attack',{target:id});
+    if(d.err){ toast(d.err,'err'); return; }
+    toast(d.win?'⚔ 进攻胜利！':'⚔ 进攻失败', d.win?'ok':'err');
+    await refresh(); loadWar();
+    showResult(d);
+  });
+}
+function showResult(d){
+  let loot=Object.entries(d.loot||{}).map(([r,v])=>CFG.res_name[r]+'+'+fmt(v)).join(' ')||'无';
+  showModal('战斗结果', `<div class="log ${d.win?'win':'lose'}"><div class="d">${d.detail}</div>
+    <div class="lt">己方损失 ${fmt(d.atk_lost)} · 敌方损失 ${fmt(d.def_lost)}</div>
+    <div class="lt" style="color:var(--gold)">战利品：${loot}</div></div>`);
+}
+
+/* ---------- 排行 ---------- */
+async function loadRank(){
+  const d=await req('/api/rank');
+  const list=$('#rankList');
+  const medal=['🥇','🥈','🥉'];
+  list.innerHTML=(d.rank||[]).map((p,i)=>`
+    <div class="row"><span class="rank">${medal[i]||(i+1)}</span><span class="name">${p.name}${p.name===STATE.user.username?' <span class="me">你</span>':''}</span><span class="pw2">⚔ ${fmt(p.power)}</span></div>`).join('')||'<div class="empty">暂无数据</div>';
+}
+
+/* ---------- 联盟 ---------- */
+async function loadAlly(){
+  const mine=await req('/api/alliance');
+  const box=$('#myAlly');
+  if(mine.alliance){
+    box.innerHTML=`<h3>🏛️ ${mine.alliance.name} ${mine.role==='leader'?'👑':''}</h3>
+      <div class="hint">${mine.alliance.descr||'暂无描述'}</div>
+      <div style="color:var(--sub);font-size:12px;margin:8px 0">成员 ${mine.members.length} 人：${mine.members.map(m=>m.username+(m.role==='leader'?'👑':'')).join('、')}</div>
+      <button class="inline-act" id="btnLeave" style="padding:8px 14px;background:#3a1c28;border:1px solid #6a2a3e;color:var(--red);border-radius:8px;font-weight:700">退出联盟</button>`;
+    $('#btnLeave').onclick=async()=>{ const d=await post('/api/alliance/leave',{}); if(d.err)toast(d.err,'err'); else{toast('已退出联盟','ok');loadAlly();refresh();} };
+  }else{
+    box.innerHTML=`<h3>创建或加入联盟</h3><div class="hint">联盟让玩家凝聚力量，共同征战星际。</div>
+      <div class="inline" style="margin-bottom:10px"><input id="allyName" placeholder="新联盟名称"><button id="btnCreate">创建</button></div>
+      <div class="inline"><input id="allyJoinId" placeholder="输入联盟ID加入" type="number"><button id="btnJoin">加入</button></div>`;
+    $('#btnCreate').onclick=async()=>{ const name=$('#allyName').value.trim(); if(!name){toast('请输入联盟名','err');return;} const d=await post('/api/alliance/create',{name,descr:''}); if(d.err)toast(d.err,'err'); else{toast('联盟创建成功','ok');loadAlly();refresh();} };
+    $('#btnJoin').onclick=async()=>{ const id=$('#allyJoinId').value; if(!id){toast('请输入联盟ID','err');return;} const d=await post('/api/alliance/join',{id}); if(d.err)toast(d.err,'err'); else{toast('加入成功','ok');loadAlly();refresh();} };
+  }
+  const d=await req('/api/alliances');
+  $('#allyList').innerHTML=(d.alliances||[]).map(a=>`
+    <div class="row"><span class="rank">🤝</span><span class="name">${a.name}<div style="font-size:11px;color:var(--sub)">${a.descr||'暂无描述'} · 盟主 ${a.leader_name}</div></span><span class="pw2">${a.members} 人</span></div>`).join('')||'<div class="empty">暂无联盟</div>';
+}
+
+/* ---------- 弹窗 ---------- */
+function showModal(title, html){
+  $('#modalRoot').innerHTML=`<div class="modal" id="mdl"><div class="box"><h3>${title}</h3>${html}<button id="mdlOk">知道了</button></div></div>`;
+  $('#mdlOk').onclick=()=>$('#mdl').remove();
+}
+function showConfirm(title, msg, onOk){
+  $('#modalRoot').innerHTML=`<div class="modal" id="mdl"><div class="box"><h3>${title}</h3><div style="color:var(--sub);line-height:1.6">${msg}</div>
+    <div style="display:flex;gap:8px;margin-top:14px"><button id="mdlCancel" style="background:#243354;color:var(--ink)">取消</button><button id="mdlOk">确定</button></div></div></div>`;
+  $('#mdlCancel').onclick=()=>$('#mdl').remove();
+  $('#mdlOk').onclick=()=>{ $('#mdl').remove(); onOk(); };
+}
+
+/* ---------- 自动刷新 ---------- */
+setInterval(()=>{ if(TOKEN && $('#app').style.display!=='none' && !document.hidden){ refresh(); } }, 8000);
+
+/* ---------- 启动 ---------- */
+(async function init(){
+  (async()=>{ CFG = await (await fetch(API+'/config')).json(); })();
+  if(TOKEN){ try{ await enterApp(); }catch(e){ logout(); } }
+})();
+</script>
+</body>
+</html>
